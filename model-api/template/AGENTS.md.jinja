@@ -1,0 +1,51 @@
+# AGENTS.md
+
+Guidance for coding agents working in `{{ project_name }}`. `CLAUDE.md` imports this file.
+
+## Project
+
+{{ description.rstrip('.') }}. A FastAPI service (`{{ package_name }}`) on Python {{ python_version }}+.
+It loads one scikit-learn model from a joblib file at startup and answers `/predict`, `/health`, and
+`/model-info`. `uv` is the only required tool: never use pip, virtualenv activation, or make.
+
+## Commands
+
+- Install or refresh the environment: `uv sync`
+- Train the example model: `uv run python -m {{ package_name }}.train --output models/model.joblib`
+- Run with reload: `uv run uvicorn {{ package_name }}.main:app --reload`
+- Test: `uv run pytest`
+- Lint: `uv run ruff check .`
+- Format: `uv run ruff format .` (check only: `uv run ruff format --check .`)
+- Type-check: `uv run mypy {{ package_name }} tests`
+- One-off tools without installing them: `uvx <tool>`
+
+## Layout
+
+- `dataset.py`: the synthetic data and the feature and label names. The single source of the feature order.
+- `train.py`: the training script; writes the joblib bundle. The only place that fits a model.
+- `model.py`: saves, loads, and applies the bundle. `load_bundle` is the only place that unpickles.
+- `schemas.py`: Pydantic v2 request and response models, all with `extra="forbid"`.
+- `settings.py`: `Settings` from `MODEL_API_*` variables or `.env`.
+- `app.py`: `create_app()`; loads the model in the lifespan and defines the routes.
+- `main.py`: the ASGI entry point.
+
+## Conventions
+
+- Load the model only in the lifespan, never per request. Routes read `request.app.state.bundle`.
+- Keep feature names in `dataset.py`; schemas and tests import them rather than repeating them.
+- Load only model files you trained or trust: a joblib file is a pickle.
+- Type-annotate everything; mypy runs in strict mode and must stay clean. Ruff owns formatting and import order.
+- Add dependencies with `uv add` or `uv add --dev`; never edit `uv.lock` by hand.
+
+## Testing
+
+- Tests train a tiny model in a session fixture and never use a committed model file.
+- Tests run offline and must not touch the network or real data.
+- Add or update tests with every behavior change, including the failure path.
+- Before reporting work as done, run the test, lint, format, and type-check commands and report the real results.
+
+## Safety
+
+- Never read, print, or commit `.env` files, model files you did not train, or tokens.
+- This service has no authentication and no rate limiting. Add both before exposing it beyond a trusted network.
+- Keep `models/` out of git; `.gitignore` already lists it.

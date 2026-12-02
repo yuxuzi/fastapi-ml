@@ -1,0 +1,14 @@
+contract = 1
+id = "model-api"
+name = "FastAPI model service"
+description = "A FastAPI service that loads a scikit-learn model from a joblib file at startup, with a training script, Pydantic v2 schemas, /predict, /health, and /model-info, settings from the environment, and offline TestClient tests."
+version = "1"
+kind = "service"
+status = "stable"
+supported_python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+questions = ["description", "author", "email", "python_version", "license"]
+lifecycle_commands = ["uv sync", "uv run ruff check .", "uv run ruff format --check .", "uv run mypy {package} tests", "uv run pytest"]
+security_posture = "The service needs no secret and contacts no service: it reads one model file at startup and answers requests from it. A joblib file is a pickle, and loading one can run code, so load only model files you trained or have verified; the training script writes a file you control. No authentication or rate limiting is included, so add both before exposing the service beyond a trusted network. Settings come from MODEL_API_* variables or a local .env file, which is git-ignored. The generated checks train a tiny model on synthetic data and do not test real data quality, model accuracy for your problem, drift, deployment, containers, or authentication."
+
+[dependency_groups]
+dev = ["httpx>=0.27", "mypy>=1.11", "pytest>=8.0", "ruff>=0.6"]

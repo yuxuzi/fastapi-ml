@@ -1,0 +1,24 @@
+"""The training script writes a readable bundle and reports held-out accuracy."""
+
+from pathlib import Path
+
+from {{ package_name }}.dataset import FEATURE_NAMES
+from {{ package_name }}.model import load_bundle
+from {{ package_name }}.train import main, train
+
+
+def test_train_writes_a_bundle_that_loads(tmp_path: Path) -> None:
+    path = tmp_path / "nested" / "model.joblib"
+    accuracy = train(path, n_samples=200, seed=1)
+
+    bundle = load_bundle(path)
+    assert bundle.feature_names == FEATURE_NAMES
+    assert bundle.train_rows == 150
+    assert bundle.accuracy == accuracy
+    assert 0.0 <= accuracy <= 1.0
+
+
+def test_main_runs_from_the_command_line(tmp_path: Path) -> None:
+    path = tmp_path / "model.joblib"
+    assert main(["--output", str(path), "--samples", "100", "--seed", "2"]) == 0
+    assert path.is_file()

@@ -1,0 +1,21 @@
+"""GET /health and GET /model-info describe the service and the loaded model."""
+
+from fastapi.testclient import TestClient
+
+from {{ package_name }}.dataset import FEATURE_NAMES, LABEL_NAMES
+
+
+def test_health_is_ok(client: TestClient) -> None:
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_model_info_describes_the_loaded_model(client: TestClient) -> None:
+    body = client.get("/model-info").json()
+    assert body["model_type"] == "Pipeline"
+    assert body["feature_names"] == list(FEATURE_NAMES)
+    assert body["label_names"] == list(LABEL_NAMES)
+    assert body["train_rows"] == 150
+    assert 0.0 <= body["accuracy"] <= 1.0
+    assert len(body["model_version"]) == 12

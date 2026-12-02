@@ -1,0 +1,19 @@
+"""Settings read MODEL_API_* variables and fall back to documented defaults."""
+
+from pathlib import Path
+
+import pytest
+
+from {{ package_name }}.settings import Settings
+
+
+def test_defaults_when_nothing_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MODEL_API_MODEL_PATH", raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.model_path == Path("models/model.joblib")
+    assert settings.title == "Model API"
+
+
+def test_environment_overrides_the_model_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MODEL_API_MODEL_PATH", "/srv/models/v2.joblib")
+    assert Settings(_env_file=None).model_path == Path("/srv/models/v2.joblib")

@@ -1,0 +1,29 @@
+"""Shared fixtures: a tiny model trained once per session, and a TestClient for the app."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from {{ package_name }}.app import create_app
+from {{ package_name }}.settings import Settings
+from {{ package_name }}.train import train
+
+
+@pytest.fixture(scope="session")
+def model_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Train a small model on synthetic data into a temporary folder. Nothing is committed."""
+    path = tmp_path_factory.mktemp("models") / "model.joblib"
+    train(path, n_samples=200, seed=0)
+    return path
+
+
+@pytest.fixture
+def client(model_path: Path) -> Iterator[TestClient]:
+    """A client whose lifespan loads the tiny model, as a real start-up would."""
+    app = create_app(Settings(model_path=model_path, _env_file=None))
+    with TestClient(app) as test_client:
+        yield test_client

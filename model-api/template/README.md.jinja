@@ -1,0 +1,68 @@
+# {{ project_name }}
+
+{{ description }}.
+
+## Run it
+
+```bash
+uv sync
+uv run python -m {{ package_name }}.train --output models/model.joblib
+uv run uvicorn {{ package_name }}.main:app --reload
+```
+
+The model loads once at startup. If `models/model.joblib` is missing, the service stops with a
+message that says how to train one.
+
+Try it:
+
+```bash
+curl -s http://127.0.0.1:8000/predict -H 'content-type: application/json' \
+  -d '{"features": [21.5, 101.3, 0.4, 3.0]}'
+curl -s http://127.0.0.1:8000/model-info
+```
+
+Features are `temperature`, `pressure`, `vibration`, and `load`, in that order. The label is `0`
+(ok) or `1` (fault), with the probability of that label.
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/predict` | Score one row of four readings; 422 for a wrong count, a non-number, or an unknown field |
+| GET | `/health` | Liveness: `{"status": "ok"}` |
+| GET | `/model-info` | Model type, version, features, labels, training time, and held-out accuracy |
+
+## Settings
+
+Set `MODEL_API_MODEL_PATH` in the environment or in a `.env` file (see `.env.example`).
+The default is `models/model.joblib`.
+
+## Layout
+
+```text
+{{ package_name }}/
+  dataset.py     # synthetic data and feature names
+  train.py       # training script: writes the joblib bundle
+  model.py       # save, load, and predict
+  schemas.py     # Pydantic v2 request and response models
+  settings.py    # pydantic-settings
+  app.py         # create_app(): lifespan model load and routes
+  main.py        # ASGI entry point
+tests/           # a tiny model trained in a fixture; TestClient tests
+```
+
+## Checks
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy {{ package_name }} tests
+```
+
+The tests train a small model on synthetic data and run offline.
+
+## Before you expose it
+
+There is no authentication and no rate limiting. A joblib file is a pickle: load only files you
+trained or have verified. See `AGENTS.md` for coding-agent guidance.

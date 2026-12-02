@@ -1,0 +1,7 @@
+contract = 1
+id = "fastapi-ml"
+name = "FastAPI model service"
+description = "A FastAPI service that serves a scikit-learn model from a joblib file: a training script, a model loaded once at startup, Pydantic v2 schemas, and offline TestClient tests."
+version = "1.0.0"
+categories = ["web", "ai"]
+keywords = ["fastapi", "scikit-learn", "joblib", "pydantic", "model-serving", "prediction", "ml", "rest"]
